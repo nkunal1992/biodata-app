@@ -26,6 +26,19 @@ describe("doc labels", () => {
     for (const v of Object.values(hi.sections))
       expect(v.length).toBeGreaterThan(0);
   });
+
+  it("localizes candidate-specific father prefixes", () => {
+    expect(docLabels("en").fatherPrefix).toEqual({
+      groom: "S/o:",
+      bride: "D/o:",
+      neutral: "S/o · D/o:",
+    });
+    expect(docLabels("hi").fatherPrefix).toEqual({
+      groom: "पुत्र:",
+      bride: "पुत्री:",
+      neutral: "पुत्र/पुत्री:",
+    });
+  });
 });
 
 describe("formatting", () => {

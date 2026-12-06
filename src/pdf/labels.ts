@@ -1,4 +1,4 @@
-import type { OutputLocale } from "@/lib/biodata";
+import type { CandidateFor, OutputLocale } from "@/lib/biodata";
 
 /** Labels rendered inside the generated biodata document (not the app UI). */
 export interface DocLabels {
@@ -78,6 +78,7 @@ export interface DocLabels {
   /** react-pdf font families to use per output language. */
   fonts: { heading: string; text: string; value: string };
   candidateFor: Record<"groom" | "bride", string>;
+  fatherPrefix: Record<CandidateFor | "neutral", string>;
 }
 
 const en: DocLabels = {
@@ -175,6 +176,7 @@ const en: DocLabels = {
   },
   fonts: { heading: "Display", text: "Serif", value: "Devanagari" },
   candidateFor: { groom: "Groom", bride: "Bride" },
+  fatherPrefix: { groom: "S/o:", bride: "D/o:", neutral: "S/o · D/o:" },
 };
 
 const hi: DocLabels = {
@@ -271,6 +273,7 @@ const hi: DocLabels = {
     value: "Devanagari",
   },
   candidateFor: { groom: "वर", bride: "वधू" },
+  fatherPrefix: { groom: "पुत्र:", bride: "पुत्री:", neutral: "पुत्र/पुत्री:" },
 };
 
 const map: Record<OutputLocale, DocLabels> = { en, hi };

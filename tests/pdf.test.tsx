@@ -1,11 +1,31 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { registerFonts } from "@/pdf/fonts";
 import { buildBiodataDocument } from "@/pdf/document";
-import { TEMPLATE_IDS, sampleBiodata } from "@/lib/biodata";
+import { TEMPLATE_IDS, sampleBiodata, type CandidateFor } from "@/lib/biodata";
 
 registerFonts(path.resolve(__dirname, "../public/fonts"));
+
+async function extractPdfText(buf: Buffer): Promise<string> {
+  const pdf = await getDocument({
+    data: new Uint8Array(buf),
+    useWorkerFetch: false,
+    isEvalSupported: false,
+  }).promise;
+  try {
+    let text = "";
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      text += `${content.items.map((item) => ("str" in item ? item.str : "")).join(" ")}\n`;
+    }
+    return text.replace(/\s+/g, " ");
+  } finally {
+    await pdf.destroy();
+  }
+}
 
 describe("biodata PDF", () => {
   for (const template of TEMPLATE_IDS) {
@@ -57,4 +77,29 @@ describe("biodata PDF", () => {
     const buf = await renderToBuffer(buildBiodataDocument(emptyBiodata));
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
   });
+
+  it.each<{
+    candidateFor: CandidateFor | undefined;
+    expected: string;
+    absent?: string;
+  }>([
+    { candidateFor: "groom", expected: "S/o: Suresh Sharma", absent: "S/o · D/o: Suresh Sharma" },
+    { candidateFor: "bride", expected: "D/o: Suresh Sharma", absent: "S/o · D/o: Suresh Sharma" },
+    { candidateFor: undefined, expected: "S/o · D/o: Suresh Sharma" },
+  ])(
+    "uses the correct cover-page father prefix for $candidateFor",
+    async ({ candidateFor, expected, absent }) => {
+      const buf = await renderToBuffer(
+        buildBiodataDocument({
+          ...sampleBiodata,
+          coverPage: true,
+          candidateFor,
+          outputLocale: "en",
+        }),
+      );
+      const text = await extractPdfText(buf);
+      expect(text).toContain(expected);
+      if (absent) expect(text).not.toContain(absent);
+    },
+  );
 });

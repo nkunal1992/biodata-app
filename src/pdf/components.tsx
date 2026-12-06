@@ -832,8 +832,7 @@ export function CoverPage({
                 marginTop: 18,
               }}
             >
-              {data.outputLocale === "hi" ? "पुत्र/पुत्री: " : "S/o · D/o: "}
-              {data.family.fatherName}
+              {`${labels.fatherPrefix[data.candidateFor ?? "neutral"]} ${data.family.fatherName}`}
             </Text>
           ) : null}
           {data.family.nativePlace.trim() ? (
